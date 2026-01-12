@@ -21,6 +21,7 @@ along with the ZPIC Educational code suite. If not, see <http://www.gnu.org/lice
 #include <stdlib.h>
 
 #include <math.h>
+#include <mpi.h>
 
 #include "zpic.h"
 #include "simulation.h"
@@ -41,50 +42,81 @@ along with the ZPIC Educational code suite. If not, see <http://www.gnu.org/lice
 
 int main (int argc, const char * argv[]) {
 
+	// Initialize MPI
+	int mpi_rank, mpi_size;
+	MPI_Init( &argc, (char***)&argv );
+	MPI_Comm_rank( MPI_COMM_WORLD, &mpi_rank );
+	MPI_Comm_size( MPI_COMM_WORLD, &mpi_size );
+
 	// Initialize simulation
 	t_simulation sim;
 	sim_init( &sim );
+
+	// Store MPI metadata in simulation structure
+	sim.mpi_rank = mpi_rank;
+	sim.mpi_size = mpi_size;
+	
+	// Compute domain decomposition metadata (for future use, not used yet)
+	sim.nx_global = sim.emf.nx;  // Global grid size
+	sim.nx_local = sim.emf.nx;   // Local grid size (currently same as global, all ranks have full domain)
+
+	// Print MPI info (rank 0 only)
+	if ( mpi_rank == 0 ) {
+		printf("MPI: Running with %d rank(s)\n", mpi_size);
+		printf("Starting simulation ...\n\n");
+	}
 
     // Run simulation
 	int n;
 	float t;
     double en_in, en_out;
     
-	printf("Starting simulation ...\n\n");
-
 	uint64_t t0,t1;
 	t0 = timer_ticks();
-    printf("n = 0, t = 0.0\n");
+    if ( mpi_rank == 0 ) printf("n = 0, t = 0.0\n");
 
 	for (n=0,t=0.0; t<=sim.tmax; n++, t=n*sim.dt) {
         //printf("n = %i, t = %f\n",n,t);
 
-		if ( report ( n , sim.ndump ) )	sim_report( &sim );
+		// Diagnostics only on rank 0
+		if ( report ( n , sim.ndump ) && mpi_rank == 0 ) {
+			sim_report( &sim );
+		}
 
 		sim_iter( &sim );
 
-        if (n==0){
+        if (n==0 && mpi_rank == 0){
             sim_report_energy_ret( &sim, &en_in);
             sim_report_energy (&sim);
         }
 	}
-    printf("n = %i, t = %f\n",n,t);
+    if ( mpi_rank == 0 ) printf("n = %i, t = %f\n",n,t);
 
 	t1 = timer_ticks();
-	fprintf(stderr, "\nSimulation ended.\n\n");
-    sim_report_energy( &sim );
-    sim_report_energy_ret( &sim, &en_out );
-    printf("Initial energy: %e, Final energy: %e\n", en_in, en_out);
-    double ratio=100*fabs((en_in-en_out)/en_out);
-    printf("\nFinal energy different from Initial Energy. Change in total energy is: %.2f %% \n",ratio);
-    if (ratio>5) { printf("ERROR: Large Change\n"); return 1; }
+	if ( mpi_rank == 0 ) {
+		fprintf(stderr, "\nSimulation ended.\n\n");
+		sim_report_energy( &sim );
+		sim_report_energy_ret( &sim, &en_out );
+		printf("Initial energy: %e, Final energy: %e\n", en_in, en_out);
+		double ratio=100*fabs((en_in-en_out)/en_out);
+		printf("\nFinal energy different from Initial Energy. Change in total energy is: %.2f %% \n",ratio);
+		if (ratio>5) { 
+			printf("ERROR: Large Change\n"); 
+			MPI_Finalize();
+			return 1; 
+		}
+	}
 
-
-	// Simulation times
-    sim_timings( &sim, t0, t1 );
+	// Simulation times (rank 0 only)
+	if ( mpi_rank == 0 ) {
+		sim_timings( &sim, t0, t1 );
+	}
 
     // Cleanup data
     sim_delete( &sim );
+    
+	// Finalize MPI
+	MPI_Finalize();
     
 	return 0;
 }

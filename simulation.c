@@ -64,15 +64,18 @@ void sim_iter( t_simulation* sim ) {
  */
 void sim_timings( t_simulation* sim, uint64_t t0, uint64_t t1 ){
 
-	fprintf(stderr, "Time for spec. advance = %f s\n", spec_time());
-	fprintf(stderr, "Time for emf   advance = %f s\n", emf_time());
-	fprintf(stderr, "Total simulation time  = %f s\n", timer_interval_seconds(t0, t1));
-	fprintf(stderr, "\n");
+	// Only rank 0 prints timing information
+	if ( sim->mpi_rank == 0 ) {
+		fprintf(stderr, "Time for spec. advance = %f s\n", spec_time());
+		fprintf(stderr, "Time for emf   advance = %f s\n", emf_time());
+		fprintf(stderr, "Total simulation time  = %f s\n", timer_interval_seconds(t0, t1));
+		fprintf(stderr, "\n");
 
-	double perf = spec_perf();
-	if ( perf > 0 ) {
-		fprintf(stderr, "Particle advance [nsec/part] = %f \n", 1.e9*perf);
-		fprintf(stderr, "Particle advance [Mpart/sec] = %f \n", 1.e-6/perf);
+		double perf = spec_perf();
+		if ( perf > 0 ) {
+			fprintf(stderr, "Particle advance [nsec/part] = %f \n", 1.e9*perf);
+			fprintf(stderr, "Particle advance [Mpart/sec] = %f \n", 1.e-6/perf);
+		}
 	}
 }
 
@@ -145,7 +148,9 @@ void sim_set_ext_fld( t_simulation* sim, t_emf_ext_fld* ext_fld ){
 void sim_set_smooth( t_simulation* sim,  t_smooth* smooth ){
 
     if ( (smooth -> xtype != NONE) && (smooth -> xlevel <= 0) ) {
-    	printf("Invalid smooth level along x direction\n");
+    	if ( sim->mpi_rank == 0 ) {
+    		printf("Invalid smooth level along x direction\n");
+    	}
     	exit(-1);
     }
 	sim -> current.smooth = *smooth;
@@ -178,25 +183,28 @@ void sim_set_moving_window( t_simulation* sim ){
  */
 void sim_report_energy( t_simulation* sim )
 {
-	int i;
+	// Only rank 0 prints energy information
+	if ( sim->mpi_rank == 0 ) {
+		int i;
 
-	double emf_energy[6];
-	double part_energy[ sim -> n_species ];
+		double emf_energy[6];
+		double part_energy[ sim -> n_species ];
 
-	emf_get_energy( &sim -> emf, emf_energy );
-	double tot_emf = emf_energy[0];
-	for( i = 1; i < 6; i++ ){
-		tot_emf += emf_energy[i];
+		emf_get_energy( &sim -> emf, emf_energy );
+		double tot_emf = emf_energy[0];
+		for( i = 1; i < 6; i++ ){
+			tot_emf += emf_energy[i];
+		}
+
+		double tot_part = 0;
+		for( i = 0; i < sim -> n_species; i++ ){
+			part_energy[i] = sim -> species[i].energy;
+			tot_part += part_energy[i];
+		}
+
+		printf("Energy (fields | particles | total) = %e %e %e\n",
+			tot_emf, tot_part, tot_emf+tot_part);
 	}
-
-	double tot_part = 0;
-	for( i = 0; i < sim -> n_species; i++ ){
-		part_energy[i] = sim -> species[i].energy;
-		tot_part += part_energy[i];
-	}
-
-	printf("Energy (fields | particles | total) = %e %e %e\n",
-		tot_emf, tot_part, tot_emf+tot_part);
 
 }
 

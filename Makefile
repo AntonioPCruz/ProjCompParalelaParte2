@@ -1,47 +1,58 @@
-# GCC options
-CC = gcc
+# =========================
+# Compiler and flags
+# =========================
+# NOTE: Make sure MPI module is loaded before compiling:
+#   module load OpenMPI
+#   (or appropriate MPI module for your system)
+
+CC = mpicc
 CFLAGS = -Ofast -g -std=c99 -pedantic -Wall
-#CFLAGS = -Kfast -std=c99 
 LDFLAGS = -lm
 
-#Debug options
-#CFLAGS = -g -Og -std=c99 -pedantic -fsanitize=undefined -fsanitize=address
-
-# Intel icc compiler
-#CC = icc
-#CFLAGS = -restrict -Ofast -std=c99 -pedantic
-#LDFLAGS =
-
-# Clang options
-#CC = clang
-#CFLAGS = -Ofast -std=c99 -pedantic
-#LDFLAGS = -lm
-
+# =========================
+# Sources and target
+# =========================
 
 SOURCE = current.c emf.c particles.c random.c timer.c main.c simulation.c zdf.c
-
+OBJ = $(SOURCE:.c=.o)
 TARGET = zpic
 
-DOCSBASE = docs
+# =========================
+# Default target
+# =========================
 
-DOCS = $(DOCSBASE)/html/index.html
+all: $(TARGET)
 
-OBJ = $(SOURCE:.c=.o)
-
-all : $(SOURCE) $(TARGET)
-
-docs : $(DOCS)
-
-$(TARGET) : $(OBJ)
-	$(CC) $(CFLAGS) $(OBJ) $(LDFLAGS) -o $@
+$(TARGET): $(OBJ)
+	$(CC) $(CFLAGS) -o $@ $(OBJ) $(LDFLAGS)
 
 .c.o:
 	$(CC) -c $(CFLAGS) $< -o $@
 
-$(DOCS) : $(SOURCE)
-	@doxygen ./Doxyfile
+# =========================
+# Run on Deucalion (MPI)
+# =========================
+# NOTE: 'make run' submits a SLURM job and returns immediately.
+# Check job status: squeue -u $USER
+# Check output: cat zpic.out
+# Check errors: cat zpic.err
+
+run:
+	sbatch run.slurm
+	@echo "Job submitted. Check status with: squeue -u $$USER"
+	@echo "Check output files: zpic.out and zpic.err"
+
+# =========================
+# Documentation
+# =========================
+
+docs:
+	doxygen ./Doxyfile
+
+# =========================
+# Clean
+# =========================
 
 clean:
-	@touch $(TARGET) $(OBJ)
 	rm -f $(TARGET) $(OBJ)
-	rm -rf $(DOCSBASE)
+	rm -rf docs

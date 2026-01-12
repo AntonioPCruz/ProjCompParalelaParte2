@@ -26,6 +26,12 @@ typedef struct Simulation {
 
 	int moving_window;		///< Use moving window
 
+	// MPI parallelization metadata (Phase 1)
+	int mpi_rank;			///< Current MPI rank ID
+	int mpi_size;			///< Total number of MPI ranks
+	int nx_global;			///< Global grid size (for future domain decomposition)
+	int nx_local;			///< Local grid size per rank (for future domain decomposition, currently = nx_global)
+
 } t_simulation;
 
 

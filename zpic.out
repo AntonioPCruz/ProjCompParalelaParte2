@@ -1,0 +1,10 @@
+MPI: Running with 4 rank(s)
+Starting simulation ...
+
+n = 0, t = 0.0
+Energy (fields | particles | total) = 2.443858e-10 4.977628e-01 4.977628e-01
+n = 501, t = 50.100002
+Energy (fields | particles | total) = 2.009194e-02 4.788758e-01 4.989677e-01
+Initial energy: 4.977628e-01, Final energy: 4.989677e-01
+
+Final energy different from Initial Energy. Change in total energy is: 0.24 % 
