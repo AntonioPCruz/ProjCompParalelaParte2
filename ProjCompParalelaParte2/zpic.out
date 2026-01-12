@@ -1,0 +1,35 @@
+[INIT] species 0 global np = 60000
+[INIT] species 1 global np = 60000
+MPI: Running with 4 rank(s)
+Starting simulation ...
+
+n = 0, t = 0.0
+[n=0] species 0 global np = 60000
+[n=0] species 1 global np = 60000
+Energy (fields | particles | total) = 7.072281e-07 1.244407e-01 1.244414e-01
+[n=50] species 0 global np = 60000
+[n=50] species 1 global np = 60000
+[n=100] species 0 global np = 60000
+[n=100] species 1 global np = 60000
+[n=150] species 0 global np = 60000
+[n=150] species 1 global np = 60000
+[n=200] species 0 global np = 60000
+[n=200] species 1 global np = 60000
+[n=250] species 0 global np = 60000
+[n=250] species 1 global np = 60000
+[n=300] species 0 global np = 60000
+[n=300] species 1 global np = 60000
+[n=350] species 0 global np = 60000
+[n=350] species 1 global np = 60000
+[n=400] species 0 global np = 60000
+[n=400] species 1 global np = 60000
+[n=450] species 0 global np = 60000
+[n=450] species 1 global np = 60000
+[n=500] species 0 global np = 60000
+[n=500] species 1 global np = 60000
+n = 501, t = 50.100002
+Energy (fields | particles | total) = 7.698637e-02 1.096301e-01 1.866165e-01
+Initial energy: 1.244414e-01, Final energy: 1.866165e-01
+
+Final energy different from Initial Energy. Change in total energy is: 33.32 % 
+WARNING (MPI): energy check disabled until global field/current MPI is implemented.
